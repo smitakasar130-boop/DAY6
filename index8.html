@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Traffic Control Timer</title>
+
+<style>
+body{
+    margin:0;
+    height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    background:#121212;
+    font-family:Arial, sans-serif;
+    color:white;
+}
+
+.container{
+    display:flex;
+    gap:40px;
+    align-items:center;
+}
+
+.signal{
+    width:110px;
+    background:#333;
+    padding:15px;
+    border-radius:20px;
+}
+
+.light{
+    width:75px;
+    height:75px;
+    margin:12px auto;
+    border-radius:50%;
+    background:#111;
+    opacity:0.3;
+    transition:0.5s;
+}
+
+.red.active{ background:red; opacity:1; box-shadow:0 0 25px red; }
+.yellow.active{ background:yellow; opacity:1; box-shadow:0 0 25px yellow; }
+.green.active{ background:green; opacity:1; box-shadow:0 0 25px green; }
+
+.panel{
+    text-align:center;
+}
+
+.timer{
+    font-size:22px;
+    margin:10px 0;
+}
+
+button{
+    padding:10px 18px;
+    margin:5px;
+    border:none;
+    border-radius:5px;
+    cursor:pointer;
+    font-size:14px;
+}
+
+.start{ background:#28a745; color:white; }
+.stop{ background:#dc3545; color:white; }
+
+.pedestrian{
+    margin-top:20px;
+    font-size:22px;
+}
+.walk{ color:#00ff99; }
+.wait{ color:#ff4d4d; }
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <!-- Traffic Signal -->
+    <div class="signal">
+        <div class="light red" id="red"></div>
+        <div class="light yellow" id="yellow"></div>
+        <div class="light green" id="green"></div>
+    </div>
+
+    <!-- Control Panel -->
+    <div class="panel">
+        <h2 id="status">RED</h2>
+        <div class="timer">⏳ <span id="time">20</span> sec</div>
+
+        <button class="start" onclick="startTraffic()">Start</button>
+        <button class="stop" onclick="stopTraffic()">Stop</button>
+
+        <div class="pedestrian">
+            🚶 Pedestrian:
+            <span id="ped" class="wait">WAIT</span>
+        </div>
+    </div>
+</div>
+
+<script>
+let lights = {
+    red: document.getElementById("red"),
+    yellow: document.getElementById("yellow"),
+    green: document.getElementById("green")
+};
+
+let statusText = document.getElementById("status");
+let timeText = document.getElementById("time");
+let pedText = document.getElementById("ped");
+
+let sequence = [
+    { color:"red", time:20 },
+    { color:"green", time:20 },
+    { color:"yellow", time:3 }
+];
+
+let current = 0;
+let timer;
+let running = false;
+
+function resetLights(){
+    for(let l in lights){
+        lights[l].classList.remove("active");
+    }
+}
+
+function updatePedestrian(color){
+    if(color === "red"){
+        pedText.innerText = "WALK";
+        pedText.className = "walk";
+    } else {
+        pedText.innerText = "WAIT";
+        pedText.className = "wait";
+    }
+}
+
+function startTraffic(){
+    if(running) return;
+    running = true;
+    runSignal();
+}
+
+function runSignal(){
+    if(!running) return;
+
+    let signal = sequence[current];
+    let timeLeft = signal.time;
+
+    resetLights();
+    lights[signal.color].classList.add("active");
+    statusText.innerText = signal.color.toUpperCase();
+    timeText.innerText = timeLeft;
+    updatePedestrian(signal.color);
+
+    timer = setInterval(()=>{
+        timeLeft--;
+        timeText.innerText = timeLeft;
+
+        if(timeLeft === 0){
+            clearInterval(timer);
+            current = (current + 1) % sequence.length;
+            runSignal();
+        }
+    },1000);
+}
+
+function stopTraffic(){
+    running = false;
+    clearInterval(timer);
+    resetLights();
+    statusText.innerText = "STOPPED";
+    timeText.innerText = "--";
+    pedText.innerText = "WAIT";
+    pedText.className = "wait";
+}
+</script>
+
+</body>
+</html>

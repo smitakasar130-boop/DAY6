@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Login</title>
+    <style>
+        body { font-family: Arial; background:#e6e6e6; }
+        form {
+            width: 300px;
+            margin: 80px auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+        }
+        input, button {
+            width: 100%;
+            padding: 8px;
+            margin: 8px 0;
+        }
+        span { color: red; }
+    </style>
+</head>
+<body>
+
+<form onsubmit="return loginUser()">
+    <h2>Login</h2>
+
+    <input type="email" id="email" placeholder="Email" required>
+    <input type="password" id="password" placeholder="Password" required>
+
+    <span id="error"></span>
+
+    <button type="submit">Login</button>
+</form>
+
+<script>
+function loginUser() {
+    let email = document.getElementById("email").value;
+    let password = document.getElementById("password").value;
+
+    let storedEmail = localStorage.getItem("email");
+    let storedPassword = localStorage.getItem("password");
+
+    if (email !== storedEmail && password !== storedPassword) {
+        document.getElementById("error").innerText =
+        "Email and Password are wrong";
+        return false;
+    }
+    if (email !== storedEmail) {
+        document.getElementById("error").innerText =
+        "Email ID is wrong";
+        return false;
+    }
+    if (password !== storedPassword) {
+        document.getElementById("error").innerText =
+        "Password is wrong";
+        return false;
+    }
+
+    window.location.href = "home.html";
+    return false;
+}
+</script>
+
+</body>
+</html>

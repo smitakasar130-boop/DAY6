@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Logout</title>
+    <style>
+        body{
+            font-family: Arial;
+            background:#222;
+            color:white;
+            display:flex;
+            justify-content:center;
+            align-items:center;
+            height:100vh;
+        }
+        .card{
+            background:#333;
+            padding:30px;
+            border-radius:12px;
+            text-align:center;
+            box-shadow:0 0 15px #000;
+        }
+        span{
+            font-size:24px;
+            color:#00ffcc;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="card">
+    <h2>Logged Out Successfully ✅</h2>
+    <p>Redirecting in <span id="count">3</span> seconds</p>
+</div>
+
+<script>
+let sec = 3;
+let timer = setInterval(() => {
+    sec--;
+    document.getElementById("count").innerText = sec;
+    if(sec === 0){
+        clearInterval(timer);
+        window.location.href = "login.html";
+    }
+}, 1000);
+</script>
+
+</body>
+</html>
+

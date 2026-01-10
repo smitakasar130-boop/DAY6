@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JS Objects</title>
+</head>
+<body>
+    <h1>Demo of JS Objects</h1>
+    <script>
+        let user = {
+            name: "Smita",
+            age: 30,
+            email: "smita@gmail.com"
+        };
+        console.log(user);
+        document.write( "<b>User:</b>"+user["name"] + "<br>");
+        document.write( "<b>Age:</b>"+user.age + "<br>");
+        document.write("<b>Email:</b>"+user.email + "<br>");
+
+        // adding new property
+        user.country="Sangamner";
+        console.log("after adding country:", user);
+        document.write("<b>Country:</b>"+user.country + "<br>");
+
+        // modifying existing property
+        user.age=31;
+        console.log("after updating age:", user);
+        document.write("<b> updating Age:</b>"+user.age + "<br>");
+        
+        // deleting property
+        delete user.email;
+        console.log("after deleting email:", user);
+        document.write("<b>Email after deletion:</b>"+user.email + "<br>");
+        </script>
+</body>
+</html>

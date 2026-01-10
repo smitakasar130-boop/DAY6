@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Realtime Calculator</title>
+    <style>
+        :root{--bg:#0f1724;--panel:#0b1220;--accent:#10b981;--muted:#94a3b8;--btn:#111827}
+        *{box-sizing:border-box;font-family:Inter,Segoe UI,Roboto,Arial}
+        body{margin:0;background:linear-gradient(180deg,#071029 0%,#081426 100%);display:flex;align-items:center;justify-content:center;height:100vh;color:#e6eef8}
+        .calculator{width:340px;background:linear-gradient(180deg,var(--panel),#071124);border-radius:12px;padding:18px;box-shadow:0 10px 30px rgba(2,6,23,.6)}
+        .display{background:transparent;padding:12px;border-radius:8px;color:#e6eef8}
+        .expr{width:100%;background:transparent;border:0;color:var(--muted);font-size:16px;outline:none}
+        .result{width:100%;text-align:right;font-size:28px;font-weight:600;color:var(--accent);margin-top:6px}
+        .pad{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+        button{background:rgba(255,255,255,0.03);border:0;padding:14px;border-radius:8px;color:#e6eef8;font-size:18px;cursor:pointer;box-shadow:inset 0 -2px 0 rgba(0,0,0,.2)}
+        button.op{background:rgba(255,255,255,0.04);color:var(--accent)}
+        button.wide{grid-column:span 2}
+        .muted{color:var(--muted);font-size:13px}
+        @media (max-width:380px){.calculator{width:92vw}}
+    </style>
+</head>
+<body>
+    <div class="calculator" role="application" aria-label="Calculator">
+        <div class="display">
+            <input id="expr" class="expr" placeholder="0" autocomplete="off" spellcheck="false" />
+            <div id="result" class="result">0</div>
+        </div>
+
+        <div class="pad" role="group" aria-label="Calculator keypad">
+            <button data-action="clear" class="wide">C</button>
+            <button data-action="back">⌫</button>
+            <button data-value="/" class="op">÷</button>
+
+            <button data-value="7">7</button>
+            <button data-value="8">8</button>
+            <button data-value="9">9</button>
+            <button data-value="*" class="op">×</button>
+
+            <button data-value="4">4</button>
+            <button data-value="5">5</button>
+            <button data-value="6">6</button>
+            <button data-value="-" class="op">−</button>
+
+            <button data-value="1">1</button>
+            <button data-value="2">2</button>
+            <button data-value="3">3</button>
+            <button data-value="+" class="op">+</button>
+
+            <button data-value="0" class="wide">0</button>
+            <button data-value="." class="muted">.</button>
+            <button data-action="equals" class="op">=</button>
+        </div>
+        <div style="margin-top:10px;text-align:center;" class="muted">Supports decimals, + - × ÷, parentheses, live result</div>
+    </div>
+
+    <script>
+        // Safe expression evaluator using shunting-yard and RPN (no eval)
+        const exprEl = document.getElementById('expr');
+        const resultEl = document.getElementById('result');
+
+        function tokenize(s){
+            s = s.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-');
+            const tokens = [];
+            let i=0, prevType = null;
+            while(i<s.length){
+                const ch = s[i];
+                if(/\s/.test(ch)){ i++; continue; }
+                if(/[0-9.]/.test(ch)){
+                    let num = ch; i++;
+                    while(i<s.length && /[0-9.]/.test(s[i])){ num += s[i++]; }
+                    tokens.push(num);
+                    prevType = 'number';
+                    continue;
+                }
+                if(ch === '('){ tokens.push(ch); prevType='('; i++; continue; }
+                if(ch === ')'){ tokens.push(ch); prevType=')'; i++; continue; }
+                if(/[+\-*/^]/.test(ch)){
+                    // unary minus handling: if at start or after '(' or operator, treat as 0 - ...
+                    if(ch === '-' && (prevType === null || prevType === '(' || prevType === 'op')){
+                        tokens.push('0');
+                    }
+                    tokens.push(ch);
+                    prevType = 'op'; i++; continue;
+                }
+                // skip any other char
+                i++;
+            }
+            return tokens;
+        }
+
+        function toRPN(tokens){
+            const out = [];
+            const ops = [];
+            const prec = {'+':1,'-':1,'*':2,'/':2,'^':3};
+            const rightAssoc = {'^':true};
+            tokens.forEach(t=>{
+                if(/^[0-9.]+$/.test(t)) return out.push(t);
+                if(t === '('){ ops.push(t); return; }
+                if(t === ')'){
+                    while(ops.length && ops[ops.length-1] !== '('){ out.push(ops.pop()); }
+                    ops.pop(); return;
+                }
+                // operator
+                while(ops.length){
+                    const top = ops[ops.length-1];
+                    if(top === '(') break;
+                    const p1 = prec[t]||0, p2 = prec[top]||0;
+                    if(p2 > p1 || (p1 === p2 && !rightAssoc[t])){
+                        out.push(ops.pop());
+                        continue;
+                    }
+                    break;
+                }
+                ops.push(t);
+            });
+            while(ops.length) out.push(ops.pop());
+            return out;
+        }
+
+        function evalRPN(rpn){
+            const st = [];
+            for(const tok of rpn){
+                if(/^[0-9.]+$/.test(tok)) { st.push(parseFloat(tok)); continue; }
+                const b = st.pop(); const a = st.pop();
+                if(a === undefined || b === undefined) throw new Error('Invalid expression');
+                switch(tok){
+                    case '+': st.push(a+b); break;
+                    case '-': st.push(a-b); break;
+                    case '*': st.push(a*b); break;
+                    case '/': st.push(a/b); break;
+                    case '^': st.push(Math.pow(a,b)); break;
+                    default: throw new Error('Unknown op');
+                }
+            }
+            if(st.length !== 1) throw new Error('Invalid expression');
+            return st[0];
+        }
+
+        function compute(expr){
+            expr = (expr||'').toString();
+            if(!expr.trim()) return '';
+            try{
+                const tokens = tokenize(expr);
+                const rpn = toRPN(tokens);
+                const val = evalRPN(rpn);
+                if(!isFinite(val)) return 'Error';
+                return (Math.round((val + Number.EPSILON) * 1e12)/1e12).toString();
+            }catch(e){
+                return '';
+            }
+        }
+
+        function updateResult(){
+            const val = compute(exprEl.value);
+            resultEl.textContent = val === '' ? '...' : val;
+        }
+
+        // Buttons
+        document.querySelectorAll('button').forEach(btn=>{
+            btn.addEventListener('click', ()=>{
+                const v = btn.dataset.value;
+                const action = btn.dataset.action;
+                if(action === 'clear') { exprEl.value = ''; exprEl.focus(); updateResult(); return; }
+                if(action === 'back') { exprEl.value = exprEl.value.slice(0,-1); exprEl.focus(); updateResult(); return; }
+                if(action === 'equals'){
+                    const res = compute(exprEl.value);
+                    if(res !== ''){ exprEl.value = res; updateResult(); }
+                    exprEl.focus(); return;
+                }
+                // insert value
+                exprEl.value += v;
+                updateResult();
+                exprEl.focus();
+            });
+        });
+
+        // Live input and keyboard support
+        exprEl.addEventListener('input', ()=>{ updateResult(); });
+        exprEl.addEventListener('keydown', (e)=>{
+            if(e.key === 'Enter'){ e.preventDefault(); const res = compute(exprEl.value); if(res!==''){ exprEl.value = res; updateResult(); } }
+            if(e.key === 'Escape'){ exprEl.value=''; updateResult(); }
+            // allow navigation/backspace etc. others will be filtered on input
+        });
+
+        // initialize
+        exprEl.value = '';
+        updateResult();
+
+    </script>
+</body>
+</html>

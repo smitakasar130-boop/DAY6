@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Home</title>
+<style>
+body{
+    background:#f5f7fa;
+    text-align:center;
+    margin-top:120px;
+    font-family:Arial;
+}
+h1{
+    animation:fade 1s;
+}
+@keyframes fade{
+    from{opacity:0;}
+    to{opacity:1;}
+}
+button{
+    padding:12px 25px;
+    font-size:16px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Welcome 🎉 <span id="name"></span></h1>
+<button onclick="logout()">Logout</button>
+
+<script>
+name.innerText=localStorage.getItem("name");
+function logout(){
+    window.location="logout.html";
+}
+</script>
+
+</body>
+</html>

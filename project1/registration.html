@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Registration</title>
+<style>
+*{box-sizing:border-box;}
+body{
+    background: linear-gradient(135deg,#667eea,#764ba2);
+    font-family: Arial;
+}
+.container{
+    width:380px;
+    background:white;
+    padding:25px;
+    margin:60px auto;
+    border-radius:12px;
+    box-shadow:0 10px 25px rgba(0,0,0,0.2);
+    animation: slide 0.8s;
+}
+@keyframes slide{
+    from{transform:translateY(40px);opacity:0;}
+    to{transform:translateY(0);opacity:1;}
+}
+h2{text-align:center;color:#333;}
+input{
+    width:100%;
+    padding:10px;
+    margin-top:12px;
+    border-radius:6px;
+    border:1px solid #ccc;
+}
+input:focus{
+    outline:none;
+    border-color:#764ba2;
+}
+.error{color:red;font-size:13px;}
+.success{color:green;font-size:13px;}
+button{
+    width:100%;
+    padding:12px;
+    background:#764ba2;
+    color:white;
+    border:none;
+    border-radius:6px;
+    font-size:16px;
+    cursor:pointer;
+    margin-top:15px;
+}
+button:hover{
+    background:#5a3d91;
+}
+.show{
+    cursor:pointer;
+    font-size:14px;
+    float:right;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+<h2>Create Account</h2>
+
+<input type="text" id="name" placeholder="👤 Name" required>
+
+<input type="email" id="email" placeholder="📧 Email" onkeyup="validateEmail()" required>
+<div id="emailMsg" class="error"></div>
+
+<input type="password" id="password" placeholder="🔒 Password" onkeyup="validatePassword()" required>
+<span class="show" onclick="togglePass()">Show</span>
+<div id="passMsg" class="error"></div>
+
+<input type="password" id="confirm" placeholder="🔒 Confirm Password" onkeyup="matchPassword()" required>
+<div id="confirmMsg" class="error"></div>
+
+<input type="date" id="dob" required>
+
+<input type="text" id="phone" placeholder="📱 Phone Number" maxlength="10" onkeypress="return isNumber(event)" required>
+
+<button onclick="register()">Register</button>
+<p style="text-align:center;">Already have account?
+<a href="login.html">Login</a></p>
+</div>
+
+<script>
+function validateEmail(){
+    let email=document.getElementById("email").value;
+    let msg=document.getElementById("emailMsg");
+    if(email.includes("@") && email.includes(".")){
+        msg.innerHTML="Valid Email";
+        msg.className="success";
+    }else{
+        msg.innerHTML="Invalid Email";
+        msg.className="error";
+    }
+}
+
+function validatePassword(){
+    let pass=document.getElementById("password").value;
+    let msg=document.getElementById("passMsg");
+    let pattern=/^(?=.*[a-z])(?=.*[A-Z])(?=.*[@$!%*?&]).{1,8}$/;
+    if(pattern.test(pass)){
+        msg.innerHTML="Strong Password";
+        msg.className="success";
+    }else{
+        msg.innerHTML="Max 8 chars, 1 capital, 1 small, 1 special";
+    }
+}
+
+function matchPassword(){
+    let pass=document.getElementById("password").value;
+    let confirm=document.getElementById("confirm").value;
+    let msg=document.getElementById("confirmMsg");
+    if(pass===confirm){
+        msg.innerHTML="Password Matched";
+        msg.className="success";
+    }else{
+        msg.innerHTML="Password not matching";
+    }
+}
+
+function isNumber(e){
+    return e.charCode>=48 && e.charCode<=57;
+}
+
+function togglePass(){
+    let p=document.getElementById("password");
+    p.type = p.type==="password" ? "text":"password";
+}
+
+function register(){
+    localStorage.setItem("name",name.value);
+    localStorage.setItem("email",email.value);
+    localStorage.setItem("password",password.value);
+    alert("🎉 Registration Successful!");
+    window.location="login.html";
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JS DOM</title>
+</head>
+<body>
+    <h1>addition,substraction,Multiplication,division,modulus of two number</h1>
+    <label for=""> enter number 1:</label>
+    <input type="number" id="num1">
+    <br>
+    <label for=""> enter number 2:</label>
+    <input type="number" id="num2">
+    <br>
+    <button onclick="addNumbers()"> Add Numbers</button>
+    <button onclick="subtractNumbers()"> Subtract Numbers</button>
+    <br>
+    <button onclick="multiplyNumbers()"> Multiply Numbers</button>
+    <br>
+    <button onclick="divideNumbers()"> Divide Numbers</button>
+    <br>
+    <button onclick="modulusNumbers()"> Modulus Numbers</button>
+    <br>
+
+    <p id="result"></p>
+
+    <script>
+        const addNumbers=()=>{
+            let a=document.getElementById("num1").value;
+            let b=document.getElementById("num2").value;
+           let c=parseInt(a)+parseInt(b);
+           document.getElementById("result").innerText="Addition is:"+c;
+        }
+        const subtractNumbers=()=>{
+            let a=document.getElementById("num1").value;
+            let b=document.getElementById("num2").value;
+           let c=parseInt(a)-parseInt(b);
+           document.getElementById("result").innerText="Subtraction is:"+c;
+        }   
+        const multiplyNumbers=()=>{
+            let a=document.getElementById("num1").value;
+            let b=document.getElementById("num2").value;
+           let c=parseInt(a)*parseInt(b);
+           document.getElementById("result").innerText="Multiplication is:"+c;
+        }   
+        const divideNumbers=()=>{
+            let a=document.getElementById("num1").value;
+            let b=document.getElementById("num2").value;
+           let c=parseInt(a)/parseInt(b);
+           document.getElementById("result").innerText="Division is:"+c;
+        }   
+        const modulusNumbers=()=>{
+            let a=document.getElementById("num1").value;
+            let b=document.getElementById("num2").value;
+           let c=parseInt(a)%parseInt(b);
+           document.getElementById("result").innerText="Modulus is:"+c;
+        }   
+    </script>
+
+
+</body>
+</html>

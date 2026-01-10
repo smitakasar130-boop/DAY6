@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JS Timers</title>
+</head>
+<body>
+    <h1>Javascript Timers</h1>
+    <p id="demo"></p>
+    <script>
+        let count=1;
+        const intervalID=setInterval(()=>{
+            console.log("count:",count);
+            document.getElementById("demo").innerHTML="count:"+count;
+            count++;
+            if(count>5){
+                clearInterval(intervalID);
+                console.log("Interval stopped");
+                document.getElementById("demo").innerText="Interval stopped";
+
+            }
+           
+            
+        },1000);
+    </script>
+</body>
+</html>

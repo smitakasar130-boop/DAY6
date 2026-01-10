@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width,initial-scale=1" />
+	<title>Product Catalog</title>
+	<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+	<header class="navbar">
+		<div class="brand">ShopDemo</div>
+		<nav class="nav-links">
+			<a href="#" class="nav-item">Home</a>
+			<a href="#" class="nav-item">Products</a>
+			<a href="#" class="nav-item">Contact</a>
+		</nav>
+		<div class="search-wrap">
+			<input id="search" type="search" placeholder="Search products..." />
+		</div>
+		<button id="menuBtn" class="menu-btn" aria-label="menu">☰</button>
+	</header>
+
+	<main>
+		<section class="controls">
+			<select id="categorySelect">
+				<option value="all">All categories</option>
+			</select>
+			<select id="sortSelect">
+				<option value="default">Sort</option>
+				<option value="price-asc">Price: low → high</option>
+				<option value="price-desc">Price: high → low</option>
+			</select>
+		</section>
+
+		<section id="product-grid" class="grid">
+			<!-- product cards injected here -->
+		</section>
+	</main>
+
+	<!-- product detail modal -->
+	<div id="modal" class="modal hidden" role="dialog" aria-hidden="true">
+		<div class="modal-content">
+			<button id="closeModal" class="close">✕</button>
+			<img id="modalImg" src="" alt="" />
+			<div class="modal-info">
+				<h3 id="modalTitle"></h3>
+				<p id="modalDesc"></p>
+				<p id="modalPrice" class="price"></p>
+			</div>
+		</div>
+	</div>
+
+	<script src="script.js"></script>
+	<script>
+    fetch('https://fakestoreapi.com/products')
+  .then(response => response.json())
+  .then(data => console.log(data));
+</script>
+</body>
+</html>

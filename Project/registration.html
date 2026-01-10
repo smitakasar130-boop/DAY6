@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Registration</title>
+    <style>
+        body { font-family: Arial; background:#f2f2f2; }
+        form {
+            width: 350px;
+            margin: 50px auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+        }
+        input, button {
+            width: 100%;
+            padding: 8px;
+            margin: 8px 0;
+        }
+        span { color: red; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+<form onsubmit="return registerUser()">
+    <h2>Registration</h2>
+
+    <input type="text" id="name" placeholder="Name" required>
+
+    <input type="email" id="email" placeholder="Email" required>
+    <span id="emailError"></span>
+
+    <input type="password" id="password" placeholder="Password" required>
+    <span id="passError"></span>
+
+    <input type="password" id="confirmPassword" placeholder="Confirm Password" required>
+    <span id="confirmError"></span>
+
+    <input type="date" id="dob" required>
+
+    <input type="text" id="phone" placeholder="Phone Number" maxlength="10" required>
+
+    <button type="submit">Register</button>
+    <p>Already registered? <a href="login.html">Login</a></p>
+</form>
+
+<script>
+function registerUser() {
+    let name = document.getElementById("name").value;
+    let email = document.getElementById("email").value;
+    let password = document.getElementById("password").value;
+    let confirmPassword = document.getElementById("confirmPassword").value;
+    let phone = document.getElementById("phone").value;
+
+    let passPattern = /^(?=.*[a-z])(?=.*[A-Z])(?=.*[@$!%*?&]).{1,8}$/;
+
+    if (!passPattern.test(password)) {
+        document.getElementById("passError").innerText =
+        "Max 8 chars, 1 capital, 1 small, 1 special";
+        return false;
+    } else {
+        document.getElementById("passError").innerText = "";
+    }
+
+    if (password !== confirmPassword) {
+        document.getElementById("confirmError").innerText = "Password not matching";
+        return false;
+    } else {
+        document.getElementById("confirmError").innerText = "";
+    }
+
+    if (isNaN(phone)) {
+        alert("Phone number should contain only numbers");
+        return false;
+    }
+
+    localStorage.setItem("name", name);
+    localStorage.setItem("email", email);
+    localStorage.setItem("password", password);
+
+    alert("Registration Successful!");
+    window.location.href = "login.html";
+    return false;
+}
+</script>
+
+</body>
+</html>

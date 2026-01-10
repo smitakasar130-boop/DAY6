@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width,initial-scale=1" />
+	<title>Interactive Realtime Calculator</title>
+	<style>
+		:root{--bg:#0b1220;--panel:#071026;--glass:rgba(255,255,255,0.03);--accent:#60a5fa;--ok:#34d399;--muted:#94a3b8}
+		*{box-sizing:border-box;font-family:Inter,system-ui,Segoe UI,Roboto,Arial}
+		body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#061021 0%,#081325 100%);color:#e6eef8}
+		.calc{width:360px;background:linear-gradient(180deg,var(--panel),#041021);border-radius:14px;padding:18px;box-shadow:0 12px 30px rgba(2,6,23,.7)}
+		.top{display:flex;flex-direction:column;gap:6px}
+		.input{display:flex;justify-content:space-between;align-items:end}
+		.expr{width:100%;background:transparent;border:0;color:var(--muted);font-size:15px;outline:none;padding-right:8px}
+		.res{font-size:28px;color:var(--ok);font-weight:700;text-align:right}
+		.pad{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+		button{background:var(--glass);border:0;padding:14px;border-radius:10px;color:inherit;font-size:18px;cursor:pointer;transition:transform .08s ease,box-shadow .08s;box-shadow:inset 0 -2px 0 rgba(0,0,0,.3)}
+		button:active{transform:translateY(1px)}
+		.op{color:var(--accent);background:rgba(96,165,250,0.06)}
+		.wide{grid-column:span 2}
+		.muted{color:var(--muted)}
+		.small{font-size:12px;color:var(--muted);text-align:center;margin-top:10px}
+		.history{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}
+		.chip{background:rgba(255,255,255,0.02);padding:6px 8px;border-radius:999px;font-size:13px;color:var(--muted);cursor:pointer}
+		@media (max-width:400px){.calc{width:94vw}}
+	</style>
+</head>
+<body>
+	<main class="calc" role="application" aria-label="Calculator">
+		<div class="top">
+			<div class="input">
+				<input id="expr" class="expr" inputmode="decimal" placeholder="0" aria-label="Expression" />
+				<div id="result" class="res">0</div>
+			</div>
+		</div>
+
+		<div class="pad" role="group" aria-label="Keypad">
+			<button data-action="clear" class="wide clear">AC</button>
+			<button data-action="back">⌫</button>
+			<button data-action="sign">±</button>
+			<button data-value="/" class="op">÷</button>
+
+			<button data-value="7">7</button>
+			<button data-value="8">8</button>
+			<button data-value="9">9</button>
+			<button data-value="*" class="op">×</button>
+
+			<button data-value="4">4</button>
+			<button data-value="5">5</button>
+			<button data-value="6">6</button>
+			<button data-value="-" class="op">−</button>
+
+			<button data-value="1">1</button>
+			<button data-value="2">2</button>
+			<button data-value="3">3</button>
+			<button data-value="+" class="op">+</button>
+
+			<button data-value="0" class="wide">0</button>
+			<button data-value="." class="muted">.</button>
+			<button data-action="equals" class="op equals">=</button>
+		</div>
+
+		<div class="small">Supports parentheses, percent, decimals, live result, keyboard</div>
+		<div class="history" id="history" aria-hidden="false"></div>
+	</main>
+
+		<script>
+		const exprEl = document.getElementById('expr');
+		const resultEl = document.getElementById('result');
+		const historyEl = document.getElementById('history');
+		let history = [];
+
+		/*
+			Tokenizer: scans expression string and returns tokens.
+			- converts visual operators to JS-like operators
+			- supports decimals and parentheses
+			- handles unary minus by inserting a 0 before it
+			- handles '%' immediately after a number (converts to number/100)
+		*/
+		function tokenize(s){
+			s = s.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-');
+			const tokens = [];
+			let i = 0, prev = null;
+			while(i < s.length){
+				const ch = s[i];
+				if(/\s/.test(ch)){ i++; continue; }
+				if(/[0-9.]/.test(ch)){
+					let num = ch; i++;
+					while(i<s.length && /[0-9.]/.test(s[i])) num += s[i++];
+					// if percent follows immediately, convert to fraction
+					if(s[i] === '%'){ num = (parseFloat(num) / 100).toString(); i++; }
+					tokens.push(num); prev = 'num'; continue;
+				}
+				if(ch === '('){ tokens.push(ch); prev='('; i++; continue; }
+				if(ch === ')'){ tokens.push(ch); prev=')'; i++; continue; }
+				if(/[+\-*/^]/.test(ch)){
+					if(ch === '-' && (prev === null || prev === '(' || /[+\-*/^]/.test(prev))){ tokens.push('0'); }
+					tokens.push(ch); prev = ch; i++; continue;
+				}
+				i++;
+			}
+			return tokens;
+		}
+
+		// Convert tokens to Reverse Polish Notation using the Shunting-yard algorithm
+		function toRPN(tokens){
+			const out = [], ops = [];
+			const prec = {'+':1,'-':1,'*':2,'/':2,'^':3};
+			const right = {'^':true};
+			tokens.forEach(t=>{
+				if(/^[0-9.]+$/.test(t)) return out.push(t);
+				if(t === '('){ ops.push(t); return; }
+				if(t === ')'){ while(ops.length && ops[ops.length-1] !== '(') out.push(ops.pop()); ops.pop(); return; }
+				while(ops.length){ const top = ops[ops.length-1]; if(top === '(') break; const p1 = prec[t]||0, p2 = prec[top]||0; if(p2 > p1 || (p1===p2 && !right[t])) out.push(ops.pop()); else break; }
+				ops.push(t);
+			});
+			while(ops.length) out.push(ops.pop());
+			return out;
+		}
+
+		// Evaluate RPN safely. Throws on invalid expressions or division by zero.
+		function evalRPN(rpn){
+			const st = [];
+			for(const tok of rpn){
+				if(/^[0-9.]+$/.test(tok)){ st.push(parseFloat(tok)); continue; }
+				const b = st.pop(); const a = st.pop();
+				if(a === undefined || b === undefined) throw new Error('Invalid expression');
+				switch(tok){
+					case '+': st.push(a+b); break;
+					case '-': st.push(a-b); break;
+					case '*': st.push(a*b); break;
+					case '/': if(b === 0) throw new Error('DivisionByZero'); st.push(a/b); break;
+					case '^': st.push(Math.pow(a,b)); break;
+					default: throw new Error('Unknown operator');
+				}
+			}
+			if(st.length !== 1) throw new Error('Invalid expression');
+			return st[0];
+		}
+
+		// Compute wrapper: returns a string or empty string if not computable yet.
+		function compute(expr){
+			expr = (expr || '').toString();
+			if(!expr.trim()) return '';
+			try{
+				const tokens = tokenize(expr);
+				const rpn = toRPN(tokens);
+				const v = evalRPN(rpn);
+				if(!isFinite(v)) return 'Error';
+				// round to avoid floating point noise
+				return (Math.round((v + Number.EPSILON) * 1e12)/1e12).toString();
+			}catch(e){
+				if(e.message === 'DivisionByZero') return 'Error: Division by zero';
+				return 'Error';
+			}
+		}
+
+		// Update live display result
+		function update(){
+			const v = compute(exprEl.value);
+			resultEl.textContent = v === '' ? '...' : v;
+			// toggle AC/C label
+			const clearBtn = document.querySelector('button[data-action="clear"]');
+			clearBtn.textContent = exprEl.value ? 'C' : 'AC';
+		}
+
+		// Insert value with sanitization to prevent invalid sequences
+		function insertValue(ch){
+			const s = exprEl.value;
+			const last = s[s.length-1] || '';
+			const ops = '+-*/^';
+			if(ops.includes(ch)){
+				// replace trailing operator with the new one
+				if(ops.includes(last)){
+					exprEl.value = s.slice(0,-1) + ch; return;
+				}
+				if(s === ''){ // do not start with operator except '-'
+					if(ch === '-') exprEl.value = '-'; return;
+				}
+			}
+			if(ch === '.'){
+				// prevent multiple decimals in current number
+				const m = s.match(/(\d*\.?\d+)$/);
+				if(m && m[0].includes('.')) return;
+			}
+			exprEl.value += ch;
+		}
+
+		// Button wiring
+		document.querySelectorAll('button').forEach(btn=>{
+			btn.addEventListener('click', ()=>{
+				const v = btn.dataset.value; const action = btn.dataset.action;
+				if(action === 'clear'){ exprEl.value = ''; update(); return; }
+				if(action === 'back'){ exprEl.value = exprEl.value.slice(0,-1); update(); return; }
+				if(action === 'equals'){ const r = compute(exprEl.value); if(r !== ''){ history.unshift({expr:exprEl.value,res:r}); if(history.length>8) history.pop(); renderHistory(); exprEl.value = r; update(); } return; }
+				if(action === 'sign'){ toggleSign(); update(); return; }
+				// default: insert value with sanitization
+				insertValue(v);
+				update();
+			});
+		});
+
+		// Toggle sign of last number
+		function toggleSign(){
+			const s = exprEl.value;
+			const m = s.match(/(.*?)(-?\d*\.?\d+)$/);
+			if(!m) return;
+			const pre = m[1] || '';
+			const num = m[2] || '';
+			if(num.startsWith('-')) exprEl.value = pre + num.slice(1);
+			else exprEl.value = pre + '-' + num;
+		}
+
+		// render small history chips
+		function renderHistory(){
+			historyEl.innerHTML = '';
+			history.forEach(h=>{ const el = document.createElement('div'); el.className='chip'; el.textContent = h.expr + ' = ' + h.res; el.title = 'Click to reuse'; el.addEventListener('click', ()=>{ exprEl.value = h.res; update(); }); historyEl.appendChild(el); });
+		}
+
+		// Keyboard support: numbers, operators, Enter, Backspace, Escape, .
+		exprEl.addEventListener('input', update);
+		window.addEventListener('keydown', (e)=>{
+			const key = e.key;
+			if(document.activeElement !== exprEl) exprEl.focus();
+			if(key === 'Enter'){ e.preventDefault(); document.querySelector('button[data-action="equals"]').click(); return; }
+			if(key === 'Escape'){ exprEl.value=''; update(); return; }
+			if(key === 'Backspace'){ /* allow default */ return; }
+			// allow digits and operators via insertValue for sanitization
+			if(/^[0-9]$/.test(key)) { insertValue(key); update(); e.preventDefault(); return; }
+			if(key === '.') { insertValue('.'); update(); e.preventDefault(); return; }
+			if(['+','-','*','/','^'].includes(key)){ insertValue(key); update(); e.preventDefault(); return; }
+			// percent key shortcut: Shift+5 or explicit '%' char
+			if(key === '%'){ insertValue('%'); update(); e.preventDefault(); return; }
+		});
+
+		// init
+		exprEl.value = '';
+		update();
+
+	</script>
+</body>
+</html>
